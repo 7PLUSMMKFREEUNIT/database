@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ပုံဆက်ဂိမ်း</title>
+    <style>
+        /* Global Reset & Box Model */
+        
+        * {
+            box-sizing: border-box;
+        }
+        /* =======================================
+           ၁။ Background Image & Base Styling
+           ======================================= */
+        
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            overflow-x: hidden;
+            /* **** Background Image URL **** */
+            background-image: url('https://www.dropbox.com/scl/fi/6dtein0878bygpiby3qjd/bg.webp?rlkey=fbfyl75tmuw0hpq6w0byk6z85&st=k858448l&dl=1');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            /* Background ပုံကို မူရင်းအတိုင်း လင်းနေစေရန် */
+            filter: brightness(1);
+            padding-bottom: 50px;
+        }
+        /* Content များကို Background ပေါ်လွင်စေရန် */
+        
+        body>* {
+            filter: brightness(1) !important;
+            z-index: 10;
+        }
+        /* Watermark */
+        
+        body::before {
+            content: "7PLUS-ENTERTAINMENT";
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(0deg);
+            font-size: 50px;
+            color: rgba(255, 255, 255, 0.05);
+            z-index: 0;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        /* =======================================
+           ၂။ Apple Liquid Glass (Frosted Glass) Effect 
+           ======================================= */
+        
+        .glass-effect {
+            backdrop-filter: blur(25px);
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.3s ease;
+        }
+        /* =======================================
+           ၃။ Responsive Layout & Components
+           ======================================= */
+        
+        #warning {
+            margin-top: 5vh;
+            padding: 25px;
+            max-width: 90vw;
+            text-align: center;
+        }
+        
+        #startBtn {
+            margin-top: 15px;
+            padding: 12px 30px;
+            font-size: 17px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(5px);
+            color: #000;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease-in-out;
+        }
+        
+        #startBtn:active {
+            transform: scale(0.98);
+        }
+        
+        #timer {
+            font-size: 26px;
+            font-weight: bold;
+            margin: 10px 0 0;
+            padding: 10px 20px;
+            min-width: 120px;
+        }
+        
+        #gameContainer {
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+            max-width: 1200px;
+            padding: 0 10px;
+        }
+        
+        @media (min-width: 768px) {
+            #gameContainer {
+                flex-wrap: nowrap;
+                align-items: center;
+            }
+        }
+        /* GIF Box အရွယ်အစား လျှော့ချခြင်း */
+        
+        #reference {
+            padding: 15px;
+            max-width: 280px;
+            width: 100%;
+            margin-top: 30px;
+        }
+        
+        #refImage {
+            width: 100%;
+            height: auto;
+            border-radius: 12px;
+            opacity: 0.5;
+            transition: opacity 0.5s ease;
+        }
+        
+        #refImage.loaded {
+            opacity: 1;
+        }
+        
+        #puzzle {
+            display: grid;
+            gap: 1px;
+            touch-action: none;
+            max-width: 95vw;
+        }
+        /* Puzzle Piece Styling - Mobile မှာ Animated ဖြစ်ဖို့ ထိန်းထားသည် */
+        
+        .piece {
+            background-size: cover;
+            cursor: grab;
+            border: none;
+            box-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+            transition: box-shadow 0.2s ease, transform 0.2s ease;
+            user-select: none;
+        }
+        
+        .piece:active {
+            transform: scale(1.1);
+            /* Mobile Touch မှာ ပိုပြီး သိသာစေရန် Animation ပါပြီးသား */
+            box-shadow: 0 0 30px rgba(255, 255, 255, 1), 0 0 80px rgba(255, 255, 255, 0.8);
+            z-index: 20;
+            transition: all 0.1s ease-out;
+        }
+        /* Dragging/Drop Highlighting */
+        
+        .dragging {
+            opacity: 0.8 !important;
+            border: 2px solid #ffe815;
+            box-shadow: 0 0 40px rgba(255, 255, 255, 1);
+            transform: scale(1.05);
+        }
+        
+        .drop-target {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(0.95);
+            transition: all 0.1s;
+        }
+        
+        #winnerPopup {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffe000;
+            color: #1a1a1a;
+            padding: 15px 25px;
+            font-size: 18px;
+            border-radius: 15px;
+            cursor: pointer;
+            z-index: 100;
+            animation: bounce 1s infinite alternate;
+            font-weight: bold;
+        }
+        
+        @keyframes bounce {
+            0% {
+                transform: translateX(-50%) translateY(0);
+            }
+            100% {
+                transform: translateX(-50%) translateY(-10px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="warning" class="glass-effect">
+        အချိန် 10 မိနစ်အတွင်း ပြီးအောင်ကစားရမှာဖြစ်ပါတယ်ရှင်.<br> Click Start to begin.
+        <br>
+        <button id="startBtn">စတင် ကစားမည်</button>
+    </div>
+
+    <div id="gameContainer">
+
+        <div id="reference" class="glass-effect">
+            <p style="margin:5px;">နမူနာ ဓာတ်ပုံ</p>
+            <div id="timer" class="glass-effect" style="display:none; text-align:center;"></div>
+            <img id="refImage" src="" alt="Reference GIF" style="border:2.2px solid #ffe815; border-radius: 8px;">
+        </div>
+
+        <div id="puzzle"></div>
+    </div>
+
+    <div id="winnerPopup">🎉 ဂုဏ်ယူပါတယ်ရှင့် လင့်လေးကိုနှိပ်ပြီး လက်ဆောင်ထုတ်ယူပေးပါ</div>
+
+    <audio id="bgMusic" loop></audio>
+    <audio id="winMusic"></audio>
+
+    <script>
+        /* =========================================================
+                               OWNER SETTINGS - EDIT HERE (လင့်ခ်များ ပြောင်းလဲရမည့်နေရာ)
+                           ========================================================= */
+        const settings = {
+            puzzleImageUrl: 'https://www.dropbox.com/scl/fi/sd17uaofva0d5j7r26uvz/5-7pls-copy.jpg?rlkey=ioozuxcgfsqdmreq202uezjcw&st=o9pexe99&dl=1',
+            gifUrl: 'https://www.dropbox.com/scl/fi/4k10ssqst017zp3c00ovf/5.gif?rlkey=7m4feg1rqe3kbdrgmqgulesgx&st=fknjnycx&dl=1',
+            staticRefImageUrl: 'https://www.dropbox.com/scl/fi/sd17uaofva0d5j7r26uvz/5-7pls-copy.jpg?rlkey=ioozuxcgfsqdmreq202uezjcw&st=o9pexe99&dl=1',
+            gridSize: 7,
+            bgMusicUrl: 'https://www.dropbox.com/scl/fi/kmznbo9rbt2ejl6utge5m/Wii-Shop-Channel-Theme-Trap-Remix.mp3?rlkey=zkyivcb59xcdqfdr6op72twlv&st=6vv8y6mp&dl=1',
+            winMusicUrl: 'https://www.dropbox.com/scl/fi/ffm1n4m2pscqk5s8i2v8f/WIN-sound-effect-no-copyright.mp3?rlkey=njxu7v4pn8uqje6qqkviepaoy&st=zosp5qo4&dl=1',
+            telegramLink: 'http://telegram.me/Seven7PlusEntertainmentbot',
+        };
+        /* ========================================================= */
+
+        const refImage = document.getElementById('refImage');
+        const timerEl = document.getElementById('timer');
+
+        let gifToggleInterval;
+
+        // ** Fix: GIF နဲ့ Static ကို 7 စက္ကန့်စီ လဲလှယ်ပြသခြင်း **
+        function startGifToggle() {
+            refImage.src = settings.staticRefImageUrl;
+            refImage.onload = () => refImage.classList.add('loaded');
+
+            let isGif = false;
+
+            gifToggleInterval = setInterval(() => {
+                isGif = !isGif;
+                if (isGif) {
+                    refImage.src = settings.gifUrl;
+                } else {
+                    refImage.src = settings.staticRefImageUrl;
+                }
+            }, 7000); // 7 စက္ကန့် (7000 milliseconds) စီ ခြားပြီး ပြောင်းလဲမည်
+        }
+
+        // Game မစတင်ခင်မှာ Image Toggle ကို စတင်ထားခြင်း
+        startGifToggle();
+
+        const bgMusic = document.getElementById('bgMusic');
+        const winMusic = document.getElementById('winMusic');
+        bgMusic.src = settings.bgMusicUrl;
+        winMusic.src = settings.winMusicUrl;
+
+        const startBtn = document.getElementById('startBtn');
+        const puzzleEl = document.getElementById('puzzle');
+        const winnerPopup = document.getElementById('winnerPopup');
+
+        let timer;
+        let timeLeft = 10 * 60;
+        let pieces = [];
+        let dragging = null;
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function startTimer() {
+            timerEl.style.display = 'block';
+            timerEl.textContent = formatTime(timeLeft);
+            timer = setInterval(() => {
+                timeLeft--;
+                timerEl.textContent = formatTime(timeLeft);
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    // Time Up မှာ GIF Loop ရပ်ရန်
+                    clearInterval(gifToggleInterval);
+                    alert('⏰ Time’s up!');
+                    location.reload();
+                }
+            }, 1000);
+        }
+
+        function formatTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function createPuzzle() {
+            puzzleEl.innerHTML = '';
+            const size = settings.gridSize;
+
+            // Image Ratio တွက်ရန်အတွက် Toggle Interval ကို ရပ်ထားခြင်း မရှိတော့ပါ။ (Game နိုင်မှ ရပ်မည်)
+            // refImage.src = settings.staticRefImageUrl; 
+
+            const img = new Image();
+            img.onload = function() {
+                const imageRatio = this.width / this.height;
+
+                const maxPuzzleWidth = Math.min(window.innerWidth * 0.9, 550);
+
+                let puzzleWidth = maxPuzzleWidth;
+                let puzzleHeight = puzzleWidth / imageRatio;
+
+                if (window.innerWidth < 768) {
+                    if (puzzleHeight > 550) {
+                        puzzleHeight = 550;
+                        puzzleWidth = puzzleHeight * imageRatio;
+                    }
+                }
+
+                puzzleEl.style.gridTemplateColumns = `repeat(${size}, ${puzzleWidth / size}px)`;
+                puzzleEl.style.gridTemplateRows = `repeat(${size}, ${puzzleHeight / size}px)`;
+                puzzleEl.style.width = `${puzzleWidth}px`;
+                puzzleEl.style.height = `${puzzleHeight}px`;
+
+                pieces = [];
+                for (let y = 0; y < size; y++) {
+                    for (let x = 0; x < size; x++) {
+                        const piece = document.createElement('div');
+                        piece.classList.add('piece');
+                        piece.style.width = `${puzzleWidth / size}px`;
+                        piece.style.height = `${puzzleHeight / size}px`;
+
+                        piece.style.backgroundImage = `url(${settings.puzzleImageUrl})`;
+                        piece.style.backgroundSize = `${puzzleWidth}px ${puzzleHeight}px`;
+                        piece.style.backgroundPosition = `-${x * (puzzleWidth / size)}px -${y * (puzzleHeight / size)}px`;
+                        piece.dataset.correct = y * size + x;
+                        pieces.push(piece);
+                    }
+                }
+
+                shuffleArray(pieces);
+                pieces.forEach(p => puzzleEl.appendChild(p));
+
+                // Drag & Drop / Touch Listeners (Animation and Visibility Included)
+                pieces.forEach(p => {
+                    p.draggable = true;
+                    // Drag Start: dragging class ကို ထည့်ခြင်း
+                    p.addEventListener('dragstart', e => {
+                        dragging = p;
+                        p.classList.add('dragging');
+                    });
+
+                    p.addEventListener('dragend', e => {
+                        p.classList.remove('dragging');
+                    });
+
+                    // Target ကို မြင်ရစေရန်
+                    p.addEventListener('dragenter', e => p.classList.add('drop-target'));
+                    p.addEventListener('dragleave', e => p.classList.remove('drop-target'));
+
+                    p.addEventListener('dragover', e => e.preventDefault());
+                    p.addEventListener('drop', e => {
+                        e.target.classList.remove('drop-target');
+                        swapPieces(e.target);
+                    });
+
+                    // Mobile touch drag
+                    p.addEventListener('touchstart', e => {
+                        dragging = p;
+                        p.classList.add('dragging');
+                        e.preventDefault();
+                    }, {
+                        passive: false
+                    });
+
+                    p.addEventListener('touchend', e => {
+                        p.classList.remove('dragging');
+                        const touch = e.changedTouches[0];
+                        const elem = document.elementFromPoint(touch.clientX, touch.clientY);
+                        if (elem && elem.classList.contains('piece') && elem !== dragging) {
+                            swapPieces(elem);
+                        }
+                        dragging = null;
+                        pieces.forEach(p => p.classList.remove('drop-target'));
+                    });
+                });
+            };
+            img.src = settings.puzzleImageUrl;
+        }
+
+        // Swap helper
+        function swapPieces(target) {
+            if (!dragging || !target) return;
+            const tempPos = target.dataset.correct;
+            const tempBg = target.style.backgroundPosition;
+
+            target.style.backgroundPosition = dragging.style.backgroundPosition;
+            target.dataset.correct = dragging.dataset.correct;
+
+            dragging.style.backgroundPosition = tempBg;
+            dragging.dataset.correct = tempPos;
+
+            checkWin();
+        }
+
+        function checkWin() {
+            for (let i = 0; i < pieces.length; i++) {
+                if (parseInt(pieces[i].dataset.correct) !== i) return false;
+            }
+            clearInterval(timer);
+            // Game နိုင်သွားရင် GIF Loop ကို ရပ်ပစ်ခြင်း
+            clearInterval(gifToggleInterval);
+
+            timerEl.textContent = '🎉 You Win!';
+            bgMusic.pause();
+            winMusic.play();
+            showWinnerPopup();
+        }
+
+        function showWinnerPopup() {
+            winnerPopup.style.display = 'block';
+            winnerPopup.onclick = () => window.open(settings.telegramLink, '_blank');
+        }
+
+        startBtn.addEventListener('click', () => {
+            document.getElementById('warning').style.display = 'none';
+            // Start နှိပ်ပြီးနောက် Game Logic ကို စတင်
+            createPuzzle();
+            startTimer();
+            bgMusic.play().catch(e => console.log("Music play blocked: ", e));
+        });
+    </script>
+</body>
+
+</html>
